@@ -1,58 +1,51 @@
-# CONSTITUTION.md
+# CONSTITUTION.md — Módulo de Notificaciones
 
-Referencia obligatoria para el **Módulo de Eventos** y el **Módulo de Notificaciones**
-del proyecto "App Anti-Procrastinación" (TP Final, Instituto Politécnico Modelo).
-
-Cualquier cambio a este documento debe reflejarse en ambos repositorios/servicios
-a la vez. Ante conflicto entre esta constitución y el código existente, gana la
-constitución: el código se corrige.
+Referencia obligatoria de este repositorio.
+Ante conflicto entre este documento y el código, **gana este documento**: el código se corrige.
 
 ---
 
 ## 1. Alcance
 
-Este repositorio (y su servicio hermano) cubren únicamente dos piezas del sistema:
+### Qué hace este servicio
 
-- **Módulo de Eventos**: escucha cambios en Firestore (snapshot listeners) y
-  publica eventos de dominio en RabbitMQ.
-- **Módulo de Notificaciones**: consume esos eventos desde RabbitMQ y envía
-  notificaciones push vía Firebase Cloud Messaging (FCM).
+Consumir eventos de dominio desde RabbitMQ y enviar notificaciones push a
+dispositivos Android vía Firebase Cloud Messaging (FCM).
 
-### Qué NO hacen (fuera de alcance)
+Es el único servicio de este repositorio. Vive en su propio repo, se despliega
+de forma independiente y no comparte código con ningún otro servicio.
 
-- Ninguno de los dos expone endpoints HTTP. Son servicios **headless**.
-- Ninguno de los dos escribe en Firestore. Firestore es **solo lectura** para
-  ambos.
-- No dependen de la API REST de Spring Boot, de la app Android ni del panel
-  admin (desarrollados por otro compañero). No se los debe invocar ni asumir
-  su disponibilidad.
-- No implementan lógica de negocio de ranking, desafíos o rachas: esa lógica
-  vive donde se originan los cambios en Firestore. Estos servicios solo
-  **detectan**, **traducen a eventos** y **notifican**.
+### Qué NO hace este servicio
 
-La fuente de verdad del sistema es **Firestore**, no la API REST.
+- No expone endpoints HTTP de ningún tipo
+- No escribe en Firestore
+- No publica eventos en RabbitMQ
+- No calcula rankings ni gestiona rachas
+- No reintenta envíos ante token inválido o ausente
+
+### Fuera del alcance de este repo
+
+La API REST, la app Android, el panel admin y el Módulo de Eventos son
+responsabilidad de otros repositorios. No dependemos de su código, solo del
+contrato de mensajes de la Sección 4.
 
 ---
 
-## 2. Arquitectura y flujo entre servicios
+## 2. Ubicación en la arquitectura
 
 ```
-Firestore → [Módulo de Eventos] → RabbitMQ → [Módulo de Notificaciones] → FCM
+Firestore → [Módulo de Eventos] → RabbitMQ → [ESTE SERVICIO] → FCM → celular
 ```
 
-1. El Módulo de Eventos mantiene snapshot listeners activos sobre las
-   colecciones relevantes de Firestore.
-2. Cuando detecta un cambio relevante (cambio de ranking, fin de desafío,
-   corte de racha), construye el mensaje de dominio correspondiente y lo
-   publica en la cola RabbitMQ cuyo nombre coincide con el `eventType`.
-3. El Módulo de Notificaciones consume esas colas, resuelve los destinatarios
-   (vía lectura de Firestore, p. ej. `fcmToken` en `/users/{userId}`), arma el
-   payload de FCM y lo envía.
-4. Cada mensaje se confirma (ACK) solo tras procesamiento exitoso end-to-end.
+- El **Módulo de Eventos** (otro repositorio, otro compañero) escucha Firestore
+  y publica eventos en RabbitMQ.
+- **Este servicio** consume esas colas, resuelve los destinatarios leyendo
+  Firestore, y envía el push por FCM.
+- Cada mensaje se confirma (ACK) solo tras procesamiento exitoso end-to-end.
 
-Los dos servicios son independientes: se despliegan, escalan y versionan por
-separado. Se comunican **únicamente** a través de las tres colas RabbitMQ
-definidas en la Sección 4. No hay llamadas directas (HTTP, RPC) entre ellos.
+La comunicación con el Módulo de Eventos es **exclusivamente a través de
+RabbitMQ**. No hay llamadas HTTP, RPC ni dependencias de código entre los dos
+repositorios.
 
 ---
 
@@ -60,24 +53,33 @@ definidas en la Sección 4. No hay llamadas directas (HTTP, RPC) entre ellos.
 
 Cerrado, no negociable:
 
-- **Java + Spring Boot**, gestionado con **Maven**, para ambos servicios.
-- **Firebase Admin SDK para Java**:
-  - Módulo de Eventos → snapshot listeners de Firestore.
-  - Módulo de Notificaciones → `FirebaseMessaging` (FCM).
-- **RabbitMQ**: colas durables, mensajes persistentes, ACK manual.
-- **Hosting**: Railway. Un `Dockerfile` por servicio. Sin `docker-compose`.
-- **Lombok** para reducir boilerplate en POJOs/DTOs.
+| Pieza | Elección |
+|---|---|
+| Lenguaje / runtime | Java 17 |
+| Framework | Spring Boot (Maven) |
+| Mensajería | RabbitMQ |
+| Push notifications | Firebase Admin SDK para Java — `FirebaseMessaging` |
+| Lectura de datos | Firebase Admin SDK para Java — Firestore (solo lectura) |
+| Hosting | Railway — un `Dockerfile`, sin `docker-compose` |
+| Boilerplate | Lombok |
+| Tipo de servicio | Headless: sin endpoints HTTP, sin servidor web embebido |
 
 ---
 
 ## 4. Contrato de mensajes
 
-Acordado entre ambos servicios. Si cambia, se cambia **en los dos a la vez**
-(no hay versión parcial del contrato).
+Acordado con el Módulo de Eventos. Es **idéntico en ambos repos**.
+Si cambia, se cambia **en los dos a la vez**, coordinado entre las dos personas.
+**Nunca modificar unilateralmente.**
 
-Tres colas, todas **durables**. El nombre de la cola es igual al `eventType`.
-Serialización JSON, campos en **camelCase**, sin campos extra fuera de los
-listados, fechas siempre **ISO-8601 en UTC**.
+Reglas generales:
+- Serialización JSON, nombres de campo en camelCase
+- Sin campos extra fuera de los listados
+- Fechas siempre ISO-8601 en UTC
+- Este servicio solo **consume** de estas colas, **nunca publica** en ellas
+
+Tres colas, todas **durables**, mensajes **persistentes**.
+El nombre de la cola es igual al `eventType`.
 
 ### `ranking_changed`
 
@@ -117,73 +119,129 @@ listados, fechas siempre **ISO-8601 en UTC**.
 
 ## 5. Modelo de datos en Firestore
 
-Solo lectura para ambos servicios. Ninguno escribe en estas colecciones.
+Este servicio **nunca escribe** en Firestore. Solo lee los siguientes campos:
 
 ```
 /users/{userId}
-  displayName, email, fcmToken, groupIds[], totalMinutes, streakDays,
-  lastUsageAt
-
-/groups/{groupId}
-  name, createdBy, inviteCode, appsToTrack[], activeChallenge
-
-/groups/{groupId}/members/{userId}
-  displayName, joinedAt, rank
+  fcmToken        → token del dispositivo para enviar el push
+  displayName     → para logging legible
 
 /groups/{groupId}/challenges/{challengeId}
-  startDate, endDate, status, strictMode, dailyLimitMin, winner, finalRanking
+  winner          → userId del ganador del desafío
 ```
 
 ---
 
-## 6. Reglas comunes
+## 6. Notificaciones que envía
 
-- Ninguno de los dos servicios expone endpoints HTTP. Son servicios headless.
-- Ninguno de los dos escribe en Firestore. Solo leen.
-- **ACK manual siempre**: el mensaje se confirma (`ack`) únicamente tras
-  procesamiento exitoso. Ante falla no recuperable, `nack` sin requeue (no
-  reencolar mensajes que van a fallar indefinidamente).
+| Evento consumido | Destinatario | Título | Cuerpo |
+|---|---|---|---|
+| `ranking_changed` | usuarios que bajaron de posición | `"Ranking del grupo"` | `"Te pasaron en el ranking 📉"` |
+| `challenge_ended` | el `winner` del desafío | `"¡Desafío finalizado!"` | `"¡Ganaste el desafío! 🏆"` |
+| `streak_broken` | el `userId` del evento | `"¡Tu racha se interrumpió!"` | `"Perdiste tu racha 😔"` |
+
+Para `ranking_changed`: se comparan `previousRanking` y `newRanking` para
+identificar qué usuarios bajaron de posición (su `rank` aumentó); solo ellos
+reciben la notificación.
+
+---
+
+## 7. Reglas de procesamiento y manejo de errores
+
+**ACK manual siempre.** El mensaje se confirma (`ack`) solo tras completar el
+procesamiento.
+
+| Situación | Acción |
+|---|---|
+| Procesamiento exitoso (push enviado) | ACK |
+| Token ausente o vacío en Firestore | Log WARN + ACK (no reintentar) |
+| Token rechazado por FCM | Log WARN + ACK (no reintentar) |
+| Falla total de Firestore al resolver destinatario | NACK sin requeue |
+| Payload malformado o campos faltantes | Log ERROR + NACK sin requeue |
+
+Reglas adicionales:
+- Un token inválido **no es motivo de NACK**: reintentarlo no lo va a arreglar.
+- Las excepciones de FCM **nunca se propagan** fuera del consumidor.
 - Nunca exponer stack traces ni credenciales en logs.
 - Todo valor sensible viene de variables de entorno, nunca hardcodeado.
-- Logging obligatorio con contexto: siempre incluir `userId` y `groupId`
-  cuando estén disponibles.
 
 ---
 
-## 7. Convenciones de código
+## 8. Logging
 
-- `camelCase` para métodos y variables.
-- `PascalCase` para clases.
-- `UPPER_SNAKE_CASE` para constantes.
-- Lombok para POJOs y DTOs (evitar getters/setters/constructores manuales).
-- Un paquete por responsabilidad. Sin clases sueltas en el paquete raíz.
+Formato consistente en los tres consumidores. Incluir siempre `userId` y
+`groupId` cuando estén disponibles.
+
+```
+[INFO] FCM userId=uid123 groupId=grp1 event=streak_broken result=SENT
+[WARN] FCM userId=uid456 groupId=grp1 event=ranking_changed result=SKIPPED_NO_TOKEN
+[WARN] FCM userId=uid789 groupId=grp1 event=challenge_ended result=SKIPPED_INVALID_TOKEN
+```
+
+Valores posibles de `result`: `SENT`, `SKIPPED_NO_TOKEN`, `SKIPPED_INVALID_TOKEN`.
 
 ---
 
-## 8. Variables de entorno
+## 9. Convenciones de código
 
-Comunes a ambos servicios:
+**Paquete raíz:** `com.antiprocrastinacion.notificaciones`
+
+**Estructura:**
+
+```
+com.antiprocrastinacion.notificaciones
+├── NotificacionesApplication.java       ← única clase en el paquete raíz
+├── config/
+│   ├── FirebaseConfig.java
+│   └── RabbitMQConfig.java
+├── consumer/
+│   ├── RankingChangedConsumer.java
+│   ├── ChallengeEndedConsumer.java
+│   └── StreakBrokenConsumer.java
+├── event/model/
+│   ├── RankingChangedEvent.java
+│   ├── ChallengeEndedEvent.java
+│   └── StreakBrokenEvent.java
+├── repository/
+│   └── FirestoreUserRepository.java
+└── service/
+    └── FcmNotificationService.java
+```
+
+**Nombrado:**
+- `camelCase` → métodos y variables
+- `PascalCase` → clases
+- `UPPER_SNAKE_CASE` → constantes
+
+**Otras reglas:**
+- Lombok para POJOs (`@Data`, `@Builder`, `@NoArgsConstructor`, etc.)
+- Un consumidor por cola, un POJO de evento por cola
+- Sin lógica de negocio en los consumidores: delegar a `FcmNotificationService`
+- Sin clases sueltas en el paquete raíz salvo `NotificacionesApplication`
+
+---
+
+## 10. Variables de entorno
 
 ```
 FIREBASE_PROJECT_ID
-FIREBASE_SERVICE_ACCOUNT_JSON   (base64 del JSON de service account)
+FIREBASE_SERVICE_ACCOUNT_JSON   # base64 del JSON de service account
 RABBITMQ_HOST
 RABBITMQ_PORT
 RABBITMQ_USER
 RABBITMQ_PASS
 ```
 
-Ningún valor sensible se hardcodea en el código ni se versiona en el
-repositorio.
+Ningún valor se hardcodea en el código ni se versiona en el repositorio.
 
 ---
 
-## 9. Decisiones cerradas
+## 11. Decisiones cerradas
 
 No proponer ni discutir alternativas a lo siguiente:
 
 - **RabbitMQ** como cola de mensajes. No Redis, no Kafka.
-- **Java** para ambos servicios. No Node.js — el SDK oficial de Firebase
-  para Java cubre tanto Firestore como FCM.
-- **Dos servicios separados**, no un monolito.
-- **Fuente de verdad: Firestore**, no la API REST.
+- **Java**, no Node.js: el SDK oficial de Firebase para Java cubre FCM y Firestore.
+- **Servicio separado** en su propio repo, no un módulo dentro de otro proyecto.
+- **Headless**: sin endpoints HTTP de ningún tipo.
+- **Solo lectura de Firestore**: este servicio nunca escribe.

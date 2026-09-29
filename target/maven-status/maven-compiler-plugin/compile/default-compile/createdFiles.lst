@@ -1,0 +1,12 @@
+com/antiprocrastinacion/notificaciones/consumer/ChallengeEndedConsumer.class
+com/antiprocrastinacion/notificaciones/consumer/StreakBrokenConsumer.class
+com/antiprocrastinacion/notificaciones/consumer/RankingChangedConsumer.class
+com/antiprocrastinacion/notificaciones/service/FcmNotificationService.class
+com/antiprocrastinacion/notificaciones/NotificacionesApplication.class
+com/antiprocrastinacion/notificaciones/event/model/RankEntry.class
+com/antiprocrastinacion/notificaciones/event/model/RankingChangedEvent.class
+com/antiprocrastinacion/notificaciones/event/model/StreakBrokenEvent.class
+com/antiprocrastinacion/notificaciones/repository/FirestoreReadRepository.class
+com/antiprocrastinacion/notificaciones/config/FirebaseConfig.class
+com/antiprocrastinacion/notificaciones/config/RabbitMQConfig.class
+com/antiprocrastinacion/notificaciones/event/model/ChallengeEndedEvent.class

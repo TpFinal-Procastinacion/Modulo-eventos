@@ -1,0 +1,8 @@
+/home/Alumno26.SEIJAS.PROCOPIO.Juan@ipm.edu.ar/2026-MTN-UsoCelular-Modulo-Notificaciones/src/test/java/com/antiprocrastinacion/notificaciones/consumer/RankingChangedConsumerTest.java
+/home/Alumno26.SEIJAS.PROCOPIO.Juan@ipm.edu.ar/2026-MTN-UsoCelular-Modulo-Notificaciones/src/test/java/com/antiprocrastinacion/notificaciones/config/RabbitMQConfigTest.java
+/home/Alumno26.SEIJAS.PROCOPIO.Juan@ipm.edu.ar/2026-MTN-UsoCelular-Modulo-Notificaciones/src/test/java/com/antiprocrastinacion/notificaciones/event/model/EventDeserializationTest.java
+/home/Alumno26.SEIJAS.PROCOPIO.Juan@ipm.edu.ar/2026-MTN-UsoCelular-Modulo-Notificaciones/src/test/java/com/antiprocrastinacion/notificaciones/consumer/StreakBrokenConsumerTest.java
+/home/Alumno26.SEIJAS.PROCOPIO.Juan@ipm.edu.ar/2026-MTN-UsoCelular-Modulo-Notificaciones/src/test/java/com/antiprocrastinacion/notificaciones/config/FirebaseConfigTest.java
+/home/Alumno26.SEIJAS.PROCOPIO.Juan@ipm.edu.ar/2026-MTN-UsoCelular-Modulo-Notificaciones/src/test/java/com/antiprocrastinacion/notificaciones/service/FcmNotificationServiceTest.java
+/home/Alumno26.SEIJAS.PROCOPIO.Juan@ipm.edu.ar/2026-MTN-UsoCelular-Modulo-Notificaciones/src/test/java/com/antiprocrastinacion/notificaciones/repository/FirestoreReadRepositoryTest.java
+/home/Alumno26.SEIJAS.PROCOPIO.Juan@ipm.edu.ar/2026-MTN-UsoCelular-Modulo-Notificaciones/src/test/java/com/antiprocrastinacion/notificaciones/consumer/ChallengeEndedConsumerTest.java

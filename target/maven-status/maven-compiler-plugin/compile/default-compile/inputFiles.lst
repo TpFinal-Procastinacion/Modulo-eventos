@@ -1,0 +1,12 @@
+/home/Alumno26.SEIJAS.PROCOPIO.Juan@ipm.edu.ar/2026-MTN-UsoCelular-Modulo-Notificaciones/src/main/java/com/antiprocrastinacion/notificaciones/NotificacionesApplication.java
+/home/Alumno26.SEIJAS.PROCOPIO.Juan@ipm.edu.ar/2026-MTN-UsoCelular-Modulo-Notificaciones/src/main/java/com/antiprocrastinacion/notificaciones/consumer/StreakBrokenConsumer.java
+/home/Alumno26.SEIJAS.PROCOPIO.Juan@ipm.edu.ar/2026-MTN-UsoCelular-Modulo-Notificaciones/src/main/java/com/antiprocrastinacion/notificaciones/event/model/RankEntry.java
+/home/Alumno26.SEIJAS.PROCOPIO.Juan@ipm.edu.ar/2026-MTN-UsoCelular-Modulo-Notificaciones/src/main/java/com/antiprocrastinacion/notificaciones/event/model/StreakBrokenEvent.java
+/home/Alumno26.SEIJAS.PROCOPIO.Juan@ipm.edu.ar/2026-MTN-UsoCelular-Modulo-Notificaciones/src/main/java/com/antiprocrastinacion/notificaciones/consumer/RankingChangedConsumer.java
+/home/Alumno26.SEIJAS.PROCOPIO.Juan@ipm.edu.ar/2026-MTN-UsoCelular-Modulo-Notificaciones/src/main/java/com/antiprocrastinacion/notificaciones/repository/FirestoreReadRepository.java
+/home/Alumno26.SEIJAS.PROCOPIO.Juan@ipm.edu.ar/2026-MTN-UsoCelular-Modulo-Notificaciones/src/main/java/com/antiprocrastinacion/notificaciones/consumer/ChallengeEndedConsumer.java
+/home/Alumno26.SEIJAS.PROCOPIO.Juan@ipm.edu.ar/2026-MTN-UsoCelular-Modulo-Notificaciones/src/main/java/com/antiprocrastinacion/notificaciones/service/FcmNotificationService.java
+/home/Alumno26.SEIJAS.PROCOPIO.Juan@ipm.edu.ar/2026-MTN-UsoCelular-Modulo-Notificaciones/src/main/java/com/antiprocrastinacion/notificaciones/config/RabbitMQConfig.java
+/home/Alumno26.SEIJAS.PROCOPIO.Juan@ipm.edu.ar/2026-MTN-UsoCelular-Modulo-Notificaciones/src/main/java/com/antiprocrastinacion/notificaciones/event/model/RankingChangedEvent.java
+/home/Alumno26.SEIJAS.PROCOPIO.Juan@ipm.edu.ar/2026-MTN-UsoCelular-Modulo-Notificaciones/src/main/java/com/antiprocrastinacion/notificaciones/event/model/ChallengeEndedEvent.java
+/home/Alumno26.SEIJAS.PROCOPIO.Juan@ipm.edu.ar/2026-MTN-UsoCelular-Modulo-Notificaciones/src/main/java/com/antiprocrastinacion/notificaciones/config/FirebaseConfig.java

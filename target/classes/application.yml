@@ -1,0 +1,17 @@
+spring:
+  main:
+    web-application-type: none
+
+  rabbitmq:
+    host: ${RABBITMQ_HOST}
+    port: ${RABBITMQ_PORT}
+    username: ${RABBITMQ_USER}
+    password: ${RABBITMQ_PASS}
+
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: false
+
+firebase:
+  project-id: ${FIREBASE_PROJECT_ID}
+  service-account-json: ${FIREBASE_SERVICE_ACCOUNT_JSON}
