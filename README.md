@@ -16,6 +16,9 @@ cd /home/Alumno26.SEIJAS.PROCOPIO.Juan@ipm.edu.ar/2026-MTN-UsoCelular-Modulo-Not
 ```
 
 ### 2. Levantar RabbitMQ
+docker start rabbitmq
+
+docker rm -f rabbitmq
 
 ```bash
 docker run -d --name rabbitmq -p 5672:5672 -p 15672:15672 rabbitmq:3-management
