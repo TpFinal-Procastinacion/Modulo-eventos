@@ -1,17 +1,16 @@
 spring:
-  main:
-    web-application-type: none
-
   rabbitmq:
-    host: ${RABBITMQ_HOST}
-    port: ${RABBITMQ_PORT}
-    username: ${RABBITMQ_USER}
-    password: ${RABBITMQ_PASS}
-
-  jackson:
-    deserialization:
-      fail-on-unknown-properties: false
+    host: ${RABBITMQ_HOST:}
+    port: ${RABBITMQ_PORT:}
+    username: ${RABBITMQ_USER:}
+    password: ${RABBITMQ_PASS:}
+    publisher-confirm-type: correlated
+    publisher-returns: true
 
 firebase:
-  project-id: ${FIREBASE_PROJECT_ID}
-  service-account-json: ${FIREBASE_SERVICE_ACCOUNT_JSON}
+  project-id: ${FIREBASE_PROJECT_ID:}
+  service-account-json: ${FIREBASE_SERVICE_ACCOUNT_JSON:}
+
+logging:
+  level:
+    com.mtn.eventos: INFO

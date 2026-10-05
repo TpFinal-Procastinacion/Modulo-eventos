@@ -1,8 +1,0 @@
-com/antiprocrastinacion/notificaciones/repository/FirestoreReadRepositoryTest.class
-com/antiprocrastinacion/notificaciones/consumer/RankingChangedConsumerTest.class
-com/antiprocrastinacion/notificaciones/event/model/EventDeserializationTest.class
-com/antiprocrastinacion/notificaciones/config/RabbitMQConfigTest.class
-com/antiprocrastinacion/notificaciones/consumer/ChallengeEndedConsumerTest.class
-com/antiprocrastinacion/notificaciones/config/FirebaseConfigTest.class
-com/antiprocrastinacion/notificaciones/service/FcmNotificationServiceTest.class
-com/antiprocrastinacion/notificaciones/consumer/StreakBrokenConsumerTest.class
