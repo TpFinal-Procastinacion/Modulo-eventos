@@ -2,8 +2,12 @@ package com.mtn.eventos.publisher;
 
 import com.mtn.eventos.config.RabbitMqConfig;
 import com.mtn.eventos.event.ChallengeEndedEvent;
+import com.mtn.eventos.event.ChallengeStartedEvent;
+import com.mtn.eventos.event.MemberJoinedEvent;
 import com.mtn.eventos.event.RankingChangedEvent;
+import com.mtn.eventos.event.StreakAtRiskEvent;
 import com.mtn.eventos.event.StreakBrokenEvent;
+import com.mtn.eventos.event.StreakMilestoneEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.core.Message;
@@ -35,6 +39,26 @@ public class EventPublisher {
     public void publishStreakBroken(StreakBrokenEvent event) {
         publish(RabbitMqConfig.STREAK_BROKEN_QUEUE, event,
                 "userId=" + event.getUserId() + ", groupId=" + event.getGroupId());
+    }
+
+    public void publishChallengeStarted(ChallengeStartedEvent event) {
+        publish(RabbitMqConfig.CHALLENGE_STARTED_QUEUE, event,
+                "groupId=" + event.getGroupId() + ", challengeId=" + event.getChallengeId());
+    }
+
+    public void publishMemberJoined(MemberJoinedEvent event) {
+        publish(RabbitMqConfig.MEMBER_JOINED_QUEUE, event,
+                "userId=" + event.getUserId() + ", groupId=" + event.getGroupId());
+    }
+
+    public void publishStreakMilestone(StreakMilestoneEvent event) {
+        publish(RabbitMqConfig.STREAK_MILESTONE_QUEUE, event,
+                "userId=" + event.getUserId() + ", streakDays=" + event.getStreakDays());
+    }
+
+    public void publishStreakAtRisk(StreakAtRiskEvent event) {
+        publish(RabbitMqConfig.STREAK_AT_RISK_QUEUE, event,
+                "userId=" + event.getUserId() + ", streakDays=" + event.getStreakDays());
     }
 
     private void publish(String queue, Object event, String contextFields) {

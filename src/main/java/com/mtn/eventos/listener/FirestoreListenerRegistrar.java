@@ -20,6 +20,9 @@ public class FirestoreListenerRegistrar {
     private final RankingChangedListener rankingChangedListener;
     private final ChallengeEndedListener challengeEndedListener;
     private final StreakBrokenListener streakBrokenListener;
+    private final ChallengeStartedListener challengeStartedListener;
+    private final MemberJoinedListener memberJoinedListener;
+    private final StreakMilestoneListener streakMilestoneListener;
 
     private List<ListenerRegistration> registrations = List.of();
 
@@ -28,7 +31,10 @@ public class FirestoreListenerRegistrar {
         registrations = List.of(
                 rankingChangedListener.register(firestore),
                 challengeEndedListener.register(firestore),
-                streakBrokenListener.register(firestore));
+                streakBrokenListener.register(firestore),
+                challengeStartedListener.register(firestore),
+                memberJoinedListener.register(firestore),
+                streakMilestoneListener.register(firestore));
         log.info("Listeners de Firestore registrados: count={}", registrations.size());
     }
 

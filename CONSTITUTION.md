@@ -75,7 +75,7 @@ Cerrado, no negociable:
 Acordado entre ambos servicios. Si cambia, se cambia **en los dos a la vez**
 (no hay versión parcial del contrato).
 
-Tres colas, todas **durables**. El nombre de la cola es igual al `eventType`.
+Siete colas, todas **durables**. El nombre de la cola es igual al `eventType`.
 Serialización JSON, campos en **camelCase**, sin campos extra fuera de los
 listados, fechas siempre **ISO-8601 en UTC**.
 
@@ -109,6 +109,66 @@ listados, fechas siempre **ISO-8601 en UTC**.
   "eventType": "streak_broken",
   "userId": "string",
   "groupId": "string",
+  "timestamp": "ISO-8601"
+}
+```
+
+### `challenge_started`
+
+Se publica cuando un desafío pasa a `status: "active"` (creado ya activo, o
+cambiado a activo). Destinatarios: todos los miembros del grupo.
+
+```json
+{
+  "eventType": "challenge_started",
+  "groupId": "string",
+  "challengeId": "string",
+  "timestamp": "ISO-8601"
+}
+```
+
+### `member_joined`
+
+Se publica cuando aparece un documento nuevo en `/groups/{groupId}/members`
+(no en la carga inicial). Destinatarios: los demás miembros del grupo.
+
+```json
+{
+  "eventType": "member_joined",
+  "groupId": "string",
+  "userId": "string",
+  "timestamp": "ISO-8601"
+}
+```
+
+### `streak_milestone`
+
+Se publica cuando `streakDays` de un usuario alcanza 7, 30, 100 o 365 (si un
+cambio cruza varios, solo el mayor). Destinatario: el propio usuario.
+
+```json
+{
+  "eventType": "streak_milestone",
+  "userId": "string",
+  "streakDays": 7,
+  "timestamp": "ISO-8601"
+}
+```
+
+### `streak_at_risk`
+
+No nace de un cambio en Firestore sino de un chequeo periódico: desde la hora
+configurada (`STREAK_AT_RISK_HOUR`, por defecto 20 en
+`America/Argentina/Buenos_Aires`), todo usuario con `streakDays > 0` cuyo
+`lastUsageAt` no sea de hoy. Máximo una vez por usuario por día.
+**Desactivado por defecto** (`STREAK_AT_RISK_ENABLED=true` para activarlo).
+Destinatario: el propio usuario.
+
+```json
+{
+  "eventType": "streak_at_risk",
+  "userId": "string",
+  "streakDays": 5,
   "timestamp": "ISO-8601"
 }
 ```

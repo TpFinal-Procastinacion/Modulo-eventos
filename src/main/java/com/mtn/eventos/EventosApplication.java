@@ -3,10 +3,12 @@ package com.mtn.eventos;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.builder.SpringApplicationBuilder;
+import org.springframework.scheduling.annotation.EnableScheduling;
 
 import java.util.concurrent.CountDownLatch;
 
 @SpringBootApplication
+@EnableScheduling
 public class EventosApplication {
 
     public static void main(String[] args) throws InterruptedException {

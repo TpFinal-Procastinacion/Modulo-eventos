@@ -327,3 +327,27 @@ detallada de cada decisión de diseño vive en:
 - [`specs/003-estado-previo/spec.md`](./specs/003-estado-previo/spec.md) — por qué `ConcurrentHashMap`, por qué copias defensivas, qué pasa si falla la publicación.
 - [`specs/004-listeners/spec.md`](./specs/004-listeners/spec.md) — por qué el fan-out de `streak_broken`, por qué la reapertura de un desafío cuenta como evento nuevo, registro/baja de los listeners.
 - [`specs/001-modulo-eventos/plan.md`](./specs/001-modulo-eventos/plan.md) y [`tasks.md`](./specs/001-modulo-eventos/tasks.md) — fases de implementación y backlog de tareas que este código instancia.
+
+---
+
+## Eventos agregados (challenge_started, member_joined, streak_milestone, streak_at_risk)
+
+Contratos en [`CONSTITUTION.md`](./CONSTITUTION.md) §4. Resumen de cómo se detectan:
+
+| Evento | Clase | Fuente | Disparo |
+|---|---|---|---|
+| `challenge_started` | `listener/ChallengeStartedListener` | collection group `challenges` | `status` pasa a `"active"`, o desafío creado ya activo después de la carga inicial |
+| `member_joined` | `listener/MemberJoinedListener` | collection group `members` | documento `ADDED` después de la carga inicial |
+| `streak_milestone` | `listener/StreakMilestoneListener` | colección `users` | `streakDays` cruza 7, 30, 100 o 365 (se publica el mayor) |
+| `streak_at_risk` | `scheduler/StreakAtRiskScheduler` | consulta periódica a `users` | desde `STREAK_AT_RISK_HOUR`, `streakDays > 0` y `lastUsageAt` no es de hoy; una vez por usuario por día |
+
+Los tres listeners nuevos se registran en `FirestoreListenerRegistrar` igual que los originales.
+Cada uno guarda su propio estado previo en memoria en vez de compartir los caches existentes:
+si dos listeners escribieran el mismo cache, el que corre segundo vería el valor ya actualizado
+y nunca detectaría la transición.
+
+El primer snapshot de un listener trae todos los documentos existentes como `ADDED`; los
+listeners nuevos lo usan solo para sembrar estado, nunca para publicar.
+
+`streak_at_risk` está **desactivado por defecto**; se activa con `STREAK_AT_RISK_ENABLED=true`.
+

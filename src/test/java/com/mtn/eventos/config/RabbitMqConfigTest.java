@@ -72,8 +72,8 @@ class RabbitMqConfigTest {
         private RabbitTemplate rabbitTemplate;
 
         @Test
-        void exactlyThreeDurableQueuesWithContractNames() {
-            assertThat(queues).hasSize(3);
+        void exactlySevenDurableQueuesWithContractNames() {
+            assertThat(queues).hasSize(7);
 
             Map<String, Boolean> durableByName = queues.stream()
                     .collect(Collectors.toMap(Queue::getName, Queue::isDurable));
@@ -81,7 +81,11 @@ class RabbitMqConfigTest {
             assertThat(durableByName).containsExactlyInAnyOrderEntriesOf(Map.of(
                     "ranking_changed", true,
                     "challenge_ended", true,
-                    "streak_broken", true));
+                    "streak_broken", true,
+                    "challenge_started", true,
+                    "member_joined", true,
+                    "streak_milestone", true,
+                    "streak_at_risk", true));
         }
 
         @Test

@@ -8,6 +8,10 @@ import com.mtn.eventos.config.RabbitMqConfig;
 import com.mtn.eventos.event.ChallengeEndedEvent;
 import com.mtn.eventos.event.RankingChangedEvent;
 import com.mtn.eventos.event.StreakBrokenEvent;
+import com.mtn.eventos.event.ChallengeStartedEvent;
+import com.mtn.eventos.event.MemberJoinedEvent;
+import com.mtn.eventos.event.StreakAtRiskEvent;
+import com.mtn.eventos.event.StreakMilestoneEvent;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -95,6 +99,50 @@ class EventPublisherTest {
         ILoggingEvent logEvent = onlyLogEvent();
         assertThat(logEvent.getLevel()).isEqualTo(Level.INFO);
         assertThat(logEvent.getFormattedMessage()).contains("userId=u1").contains("groupId=g1");
+    }
+
+    @Test
+    void publishChallengeStarted_sendsToExactQueue() {
+        ChallengeStartedEvent event = new ChallengeStartedEvent("g1", "c1", "2026-01-01T00:00:00Z");
+
+        publisher.publishChallengeStarted(event);
+
+        verify(rabbitTemplate, times(1))
+                .convertAndSend(eq(RabbitMqConfig.CHALLENGE_STARTED_QUEUE), same(event));
+        assertThat(onlyLogEvent().getFormattedMessage()).contains("groupId=g1").contains("challengeId=c1");
+    }
+
+    @Test
+    void publishMemberJoined_sendsToExactQueue() {
+        MemberJoinedEvent event = new MemberJoinedEvent("g1", "u1", "2026-01-01T00:00:00Z");
+
+        publisher.publishMemberJoined(event);
+
+        verify(rabbitTemplate, times(1))
+                .convertAndSend(eq(RabbitMqConfig.MEMBER_JOINED_QUEUE), same(event));
+        assertThat(onlyLogEvent().getFormattedMessage()).contains("userId=u1").contains("groupId=g1");
+    }
+
+    @Test
+    void publishStreakMilestone_sendsToExactQueue() {
+        StreakMilestoneEvent event = new StreakMilestoneEvent("u1", 7, "2026-01-01T00:00:00Z");
+
+        publisher.publishStreakMilestone(event);
+
+        verify(rabbitTemplate, times(1))
+                .convertAndSend(eq(RabbitMqConfig.STREAK_MILESTONE_QUEUE), same(event));
+        assertThat(onlyLogEvent().getFormattedMessage()).contains("userId=u1").contains("streakDays=7");
+    }
+
+    @Test
+    void publishStreakAtRisk_sendsToExactQueue() {
+        StreakAtRiskEvent event = new StreakAtRiskEvent("u1", 5, "2026-01-01T00:00:00Z");
+
+        publisher.publishStreakAtRisk(event);
+
+        verify(rabbitTemplate, times(1))
+                .convertAndSend(eq(RabbitMqConfig.STREAK_AT_RISK_QUEUE), same(event));
+        assertThat(onlyLogEvent().getFormattedMessage()).contains("userId=u1").contains("streakDays=5");
     }
 
     // ---- mecanismo comun de reintento ----

@@ -30,6 +30,15 @@ RABBITMQ_USER=guest
 RABBITMQ_PASS=guest
 ```
 
+Opcionales, solo para el aviso de racha en riesgo (`streak_at_risk`):
+
+| Variable | Por defecto | Qué hace |
+|---|---|---|
+| `STREAK_AT_RISK_ENABLED` | `false` | `true` activa el chequeo periódico |
+| `STREAK_AT_RISK_HOUR` | `20` | hora desde la que se avisa |
+| `STREAK_AT_RISK_ZONE` | `America/Argentina/Buenos_Aires` | zona horaria para "hoy" y la hora |
+| `STREAK_AT_RISK_INTERVAL_MS` | `900000` (15 min) | cada cuánto se revisa |
+
 `FIREBASE_SERVICE_ACCOUNT_JSON` se arma a partir del archivo JSON que
 descarga la consola de Firebase (**Configuración del proyecto → Cuentas de
 servicio → Generar nueva clave privada**), codificado en Base64 de una sola
@@ -128,10 +137,12 @@ chequeo HTTP contra un puerto que no existe.
 Firestore → [Módulo de Eventos] → RabbitMQ → [Módulo de Notificaciones] → FCM
 ```
 
-Tres `SnapshotListener` de Firestore (ranking de grupos, cierre de
-desafíos, corte de rachas) detectan transiciones de estado ya persistidas
-y las publican en las colas `ranking_changed`, `challenge_ended` y
-`streak_broken`. Detalle completo en
+Seis `SnapshotListener` de Firestore (ranking de grupos, cierre e inicio de
+desafíos, corte e hitos de racha, altas de miembros) detectan transiciones de
+estado ya persistidas y las publican en las colas `ranking_changed`,
+`challenge_ended`, `streak_broken`, `challenge_started`, `member_joined` y
+`streak_milestone`. Un chequeo periódico opcional publica `streak_at_risk`
+(ver [`ARQUITECTURA.md`](./ARQUITECTURA.md)). Detalle completo en
 [`specs/001-modulo-eventos/spec.md`](./specs/001-modulo-eventos/spec.md) y
 las specs de componente bajo `specs/002-event-publisher/`,
 `specs/003-estado-previo/` y `specs/004-listeners/`.

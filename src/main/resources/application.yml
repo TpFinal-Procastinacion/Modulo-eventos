@@ -11,6 +11,13 @@ firebase:
   project-id: ${FIREBASE_PROJECT_ID:}
   service-account-json: ${FIREBASE_SERVICE_ACCOUNT_JSON:}
 
+eventos:
+  streak-at-risk:
+    enabled: ${STREAK_AT_RISK_ENABLED:false}
+    hour: ${STREAK_AT_RISK_HOUR:20}
+    zone: ${STREAK_AT_RISK_ZONE:America/Argentina/Buenos_Aires}
+    interval-ms: ${STREAK_AT_RISK_INTERVAL_MS:900000}
+
 logging:
   level:
     com.mtn.eventos: INFO

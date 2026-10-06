@@ -19,6 +19,9 @@ class FirestoreListenerRegistrarTest {
     private RankingChangedListener rankingChangedListener;
     private ChallengeEndedListener challengeEndedListener;
     private StreakBrokenListener streakBrokenListener;
+    private ChallengeStartedListener challengeStartedListener;
+    private MemberJoinedListener memberJoinedListener;
+    private StreakMilestoneListener streakMilestoneListener;
     private FirestoreListenerRegistrar registrar;
 
     private ListenerRegistration rankingRegistration;
@@ -31,6 +34,12 @@ class FirestoreListenerRegistrarTest {
         rankingChangedListener = mock(RankingChangedListener.class);
         challengeEndedListener = mock(ChallengeEndedListener.class);
         streakBrokenListener = mock(StreakBrokenListener.class);
+        challengeStartedListener = mock(ChallengeStartedListener.class);
+        memberJoinedListener = mock(MemberJoinedListener.class);
+        streakMilestoneListener = mock(StreakMilestoneListener.class);
+        when(challengeStartedListener.register(firestore)).thenReturn(mock(ListenerRegistration.class));
+        when(memberJoinedListener.register(firestore)).thenReturn(mock(ListenerRegistration.class));
+        when(streakMilestoneListener.register(firestore)).thenReturn(mock(ListenerRegistration.class));
 
         rankingRegistration = mock(ListenerRegistration.class);
         challengeRegistration = mock(ListenerRegistration.class);
@@ -40,16 +49,20 @@ class FirestoreListenerRegistrarTest {
         when(streakBrokenListener.register(firestore)).thenReturn(streakRegistration);
 
         registrar = new FirestoreListenerRegistrar(
-                firestore, rankingChangedListener, challengeEndedListener, streakBrokenListener);
+                firestore, rankingChangedListener, challengeEndedListener, streakBrokenListener,
+                challengeStartedListener, memberJoinedListener, streakMilestoneListener);
     }
 
     @Test
-    void applicationReadyRegistersAllThreeListenersExactlyOnce() {
+    void applicationReadyRegistersAllListenersExactlyOnce() {
         registrar.onApplicationReady();
 
         verify(rankingChangedListener, times(1)).register(any());
         verify(challengeEndedListener, times(1)).register(any());
         verify(streakBrokenListener, times(1)).register(any());
+        verify(challengeStartedListener, times(1)).register(any());
+        verify(memberJoinedListener, times(1)).register(any());
+        verify(streakMilestoneListener, times(1)).register(any());
     }
 
     @Test
