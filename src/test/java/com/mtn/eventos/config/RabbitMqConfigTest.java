@@ -2,6 +2,7 @@ package com.mtn.eventos.config;
 
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.springframework.amqp.core.Declarables;
 import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
@@ -86,6 +87,29 @@ class RabbitMqConfigTest {
                     "member_joined", true,
                     "streak_milestone", true,
                     "streak_at_risk", true));
+        }
+
+        @Autowired
+        private List<Declarables> declarables;
+
+        @Test
+        void everyQueueDeadLettersToItsOwnDlq() {
+            for (Queue queue : queues) {
+                assertThat(queue.getArguments())
+                        .containsEntry("x-dead-letter-exchange", "")
+                        .containsEntry("x-dead-letter-routing-key", queue.getName() + ".dlq");
+            }
+        }
+
+        @Test
+        void declaresOneDurableDlqPerQueue() {
+            List<String> dlqs = declarables.stream()
+                    .flatMap(d -> d.getDeclarablesByType(Queue.class).stream())
+                    .filter(Queue::isDurable)
+                    .map(Queue::getName)
+                    .toList();
+            assertThat(dlqs).containsExactlyInAnyOrderElementsOf(
+                    RabbitMqConfig.EVENT_QUEUES.stream().map(n -> n + ".dlq").toList());
         }
 
         @Test

@@ -76,6 +76,13 @@ Acordado entre ambos servicios. Si cambia, se cambia **en los dos a la vez**
 (no hay versión parcial del contrato).
 
 Siete colas, todas **durables**. El nombre de la cola es igual al `eventType`.
+
+Cada cola tiene su **cola de fallidos** `<nombre>.dlq` (por ejemplo `streak_broken.dlq`):
+la cola principal se declara con `x-dead-letter-exchange: ""` y
+`x-dead-letter-routing-key: <nombre>.dlq`, así que todo mensaje que el consumidor
+rechaza (NACK sin requeue) RabbitMQ lo mueve solo a su `.dlq` en vez de borrarlo.
+**Ambos servicios deben declarar las colas con exactamente esos argumentos**; si
+difieren, RabbitMQ rechaza la declaración (`PRECONDITION_FAILED`).
 Serialización JSON, campos en **camelCase**, sin campos extra fuera de los
 listados, fechas siempre **ISO-8601 en UTC**.
 
@@ -202,7 +209,8 @@ Solo lectura para ambos servicios. Ninguno escribe en estas colecciones.
 - Ninguno de los dos escribe en Firestore. Solo leen.
 - **ACK manual siempre**: el mensaje se confirma (`ack`) únicamente tras
   procesamiento exitoso. Ante falla no recuperable, `nack` sin requeue (no
-  reencolar mensajes que van a fallar indefinidamente).
+  reencolar mensajes que van a fallar indefinidamente): el mensaje va a la
+  cola de fallidos `<nombre>.dlq`, no se pierde.
 - Nunca exponer stack traces ni credenciales en logs.
 - Todo valor sensible viene de variables de entorno, nunca hardcodeado.
 - Logging obligatorio con contexto: siempre incluir `userId` y `groupId`

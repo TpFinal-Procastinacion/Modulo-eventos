@@ -1,10 +1,14 @@
 package com.mtn.eventos.config;
 
+import org.springframework.amqp.core.Declarables;
 import org.springframework.amqp.core.Queue;
+import org.springframework.amqp.core.QueueBuilder;
 import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+
+import java.util.List;
 
 @Configuration
 public class RabbitMqConfig {
@@ -16,6 +20,13 @@ public class RabbitMqConfig {
     public static final String MEMBER_JOINED_QUEUE = "member_joined";
     public static final String STREAK_MILESTONE_QUEUE = "streak_milestone";
     public static final String STREAK_AT_RISK_QUEUE = "streak_at_risk";
+
+    /** Sufijo de la cola de fallidos de cada cola: streak_broken → streak_broken.dlq. */
+    public static final String DLQ_SUFFIX = ".dlq";
+
+    public static final List<String> EVENT_QUEUES = List.of(
+            RANKING_CHANGED_QUEUE, CHALLENGE_ENDED_QUEUE, STREAK_BROKEN_QUEUE,
+            CHALLENGE_STARTED_QUEUE, MEMBER_JOINED_QUEUE, STREAK_MILESTONE_QUEUE, STREAK_AT_RISK_QUEUE);
 
     public RabbitMqConfig(
             @Value("${spring.rabbitmq.host:}") String host,
@@ -30,37 +41,56 @@ public class RabbitMqConfig {
 
     @Bean
     public Queue rankingChangedQueue() {
-        return new Queue(RANKING_CHANGED_QUEUE, true);
+        return withDeadLetter(RANKING_CHANGED_QUEUE);
     }
 
     @Bean
     public Queue challengeEndedQueue() {
-        return new Queue(CHALLENGE_ENDED_QUEUE, true);
+        return withDeadLetter(CHALLENGE_ENDED_QUEUE);
     }
 
     @Bean
     public Queue streakBrokenQueue() {
-        return new Queue(STREAK_BROKEN_QUEUE, true);
+        return withDeadLetter(STREAK_BROKEN_QUEUE);
     }
 
     @Bean
     public Queue challengeStartedQueue() {
-        return new Queue(CHALLENGE_STARTED_QUEUE, true);
+        return withDeadLetter(CHALLENGE_STARTED_QUEUE);
     }
 
     @Bean
     public Queue memberJoinedQueue() {
-        return new Queue(MEMBER_JOINED_QUEUE, true);
+        return withDeadLetter(MEMBER_JOINED_QUEUE);
     }
 
     @Bean
     public Queue streakMilestoneQueue() {
-        return new Queue(STREAK_MILESTONE_QUEUE, true);
+        return withDeadLetter(STREAK_MILESTONE_QUEUE);
     }
 
     @Bean
     public Queue streakAtRiskQueue() {
-        return new Queue(STREAK_AT_RISK_QUEUE, true);
+        return withDeadLetter(STREAK_AT_RISK_QUEUE);
+    }
+
+    /**
+     * Cola durable cuyos mensajes rechazados por el consumidor RabbitMQ mueve solo a {@code <nombre>.dlq}.
+     * Debe declararse igual que en el Módulo de notificaciones: si los argumentos difieren, RabbitMQ
+     * rechaza la declaración (PRECONDITION_FAILED).
+     */
+    static Queue withDeadLetter(String name) {
+        return QueueBuilder.durable(name)
+                .deadLetterExchange("")
+                .deadLetterRoutingKey(name + DLQ_SUFFIX)
+                .build();
+    }
+
+    @Bean
+    public Declarables deadLetterQueues() {
+        return new Declarables(EVENT_QUEUES.stream()
+                .map(name -> QueueBuilder.durable(name + DLQ_SUFFIX).build())
+                .toList());
     }
 
     @Bean
