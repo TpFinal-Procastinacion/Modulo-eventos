@@ -90,7 +90,11 @@ public class StreakAtRiskScheduler {
 
         for (DocumentSnapshot user : users) {
             Long streakDays = user.getLong("streakDays");
-            if (streakDays == null || streakDays <= 0 || usedOn(user.getTimestamp("lastUsageAt"), today)) {
+            Timestamp lastUsage = user.getTimestamp("lastUsageAt");
+            if (lastUsage == null) {
+                lastUsage = user.getTimestamp("lastSync"); // el esquema actual de users usa lastSync
+            }
+            if (streakDays == null || streakDays <= 0 || usedOn(lastUsage, today)) {
                 continue;
             }
             String userId = user.getId();

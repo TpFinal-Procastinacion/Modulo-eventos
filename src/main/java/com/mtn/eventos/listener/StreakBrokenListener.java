@@ -25,7 +25,10 @@ public class StreakBrokenListener {
     private final StreakCache streakCache;
     private final EventPublisher eventPublisher;
 
+    private volatile Firestore firestore;
+
     public ListenerRegistration register(Firestore firestore) {
+        this.firestore = firestore;
         return firestore.collection("users").addSnapshotListener(this::onEvent);
     }
 
@@ -87,7 +90,7 @@ public class StreakBrokenListener {
             return;
         }
 
-        List<String> groupIds = readGroupIds(document);
+        List<String> groupIds = readGroupIds(userId, document);
         if (groupIds.isEmpty()) {
             log.info("Racha rota sin grupos a notificar: userId={}, newStreakDays={}", userId, newStreakDays);
             return;
@@ -102,9 +105,39 @@ public class StreakBrokenListener {
         }
     }
 
+    /**
+     * Usa el array groupIds si existe; si no, deduce los grupos del usuario
+     * buscando groups/{groupId}/members/{userId}.
+     */
     @SuppressWarnings("unchecked")
-    private static List<String> readGroupIds(DocumentSnapshot document) {
+    private List<String> readGroupIds(String userId, DocumentSnapshot document) {
         Object value = document.get("groupIds");
-        return value == null ? List.of() : (List<String>) value;
+        if (value != null && !((List<String>) value).isEmpty()) {
+            return (List<String>) value;
+        }
+        return findGroupIdsFromMembers(userId);
+    }
+
+    private List<String> findGroupIdsFromMembers(String userId) {
+        Firestore db = this.firestore;
+        if (db == null) {
+            return List.of();
+        }
+        try {
+            List<String> result = new java.util.ArrayList<>();
+            for (var groupRef : db.collection("groups").listDocuments()) {
+                if (groupRef.collection("members").document(userId).get().get().exists()) {
+                    result.add(groupRef.getId());
+                }
+            }
+            return result;
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            return List.of();
+        } catch (Exception ex) {
+            log.warn("No se pudieron deducir los grupos del usuario: userId={}, exceptionType={}, exceptionMessage={}",
+                    userId, ex.getClass().getSimpleName(), ex.getMessage());
+            return List.of();
+        }
     }
 }
