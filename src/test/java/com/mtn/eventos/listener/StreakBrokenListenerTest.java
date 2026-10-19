@@ -4,8 +4,11 @@ import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+import com.google.api.core.ApiFutures;
 import com.google.cloud.firestore.CollectionReference;
 import com.google.cloud.firestore.DocumentChange;
+import com.google.cloud.firestore.DocumentReference;
+import com.google.cloud.firestore.DocumentSnapshot;
 import com.google.cloud.firestore.Firestore;
 import com.google.cloud.firestore.FirestoreException;
 import com.google.cloud.firestore.ListenerRegistration;
@@ -20,7 +23,9 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.slf4j.LoggerFactory;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -220,6 +225,86 @@ class StreakBrokenListenerTest {
         verify(firestore, times(1)).collection("users");
         verify(usersCollection, times(1)).addSnapshotListener(any());
         assertThat(result).isSameAs(registration);
+    }
+
+    // ---- fallback: grupos deducidos desde groups/{groupId}/members/{userId} ----
+
+    @Test
+    void withoutGroupIdsArrayPublishesOnlyForGroupsWhereUserIsMember() {
+        registerWithGroups(Map.of("g1", true, "g2", false, "g3", true), "u1");
+        streakCache.put("u1", 10);
+
+        listener.onEvent(snapshotOf(change(DocumentChange.Type.MODIFIED, "u1", 0L, null)), null);
+
+        ArgumentCaptor<StreakBrokenEvent> captor = ArgumentCaptor.forClass(StreakBrokenEvent.class);
+        verify(eventPublisher, times(2)).publishStreakBroken(captor.capture());
+        assertThat(captor.getAllValues()).extracting(StreakBrokenEvent::getGroupId)
+                .containsExactlyInAnyOrder("g1", "g3");
+    }
+
+    @Test
+    void withoutGroupIdsAndNotMemberOfAnyGroupDoesNotPublish() {
+        registerWithGroups(Map.of("g1", false), "u1");
+        streakCache.put("u1", 10);
+
+        listener.onEvent(snapshotOf(change(DocumentChange.Type.MODIFIED, "u1", 0L, List.of())), null);
+
+        verifyNoInteractions(eventPublisher);
+    }
+
+    @Test
+    void groupIdsArrayTakesPrecedenceOverMembersLookup() {
+        Firestore firestore = registerWithGroups(Map.of("g9", true), "u1");
+        streakCache.put("u1", 10);
+
+        listener.onEvent(snapshotOf(change(DocumentChange.Type.MODIFIED, "u1", 0L, List.of("g1"))), null);
+
+        ArgumentCaptor<StreakBrokenEvent> captor = ArgumentCaptor.forClass(StreakBrokenEvent.class);
+        verify(eventPublisher).publishStreakBroken(captor.capture());
+        assertThat(captor.getValue().getGroupId()).isEqualTo("g1");
+        verify(firestore, times(0)).collection("groups");
+    }
+
+    @Test
+    void membersLookupFailureDoesNotPublishAndDoesNotThrow() {
+        Firestore firestore = mock(Firestore.class);
+        CollectionReference usersCollection = mock(CollectionReference.class);
+        when(firestore.collection("users")).thenReturn(usersCollection);
+        when(firestore.collection("groups")).thenThrow(new RuntimeException("boom"));
+        listener.register(firestore);
+        streakCache.put("u1", 10);
+
+        listener.onEvent(snapshotOf(change(DocumentChange.Type.MODIFIED, "u1", 0L, null)), null);
+
+        verifyNoInteractions(eventPublisher);
+    }
+
+    /** Registra el listener contra un Firestore falso con los grupos dados (groupId -> userId es miembro). */
+    private Firestore registerWithGroups(Map<String, Boolean> groups, String userId) {
+        Firestore firestore = mock(Firestore.class);
+        CollectionReference usersCollection = mock(CollectionReference.class);
+        when(firestore.collection("users")).thenReturn(usersCollection);
+
+        CollectionReference groupsCollection = mock(CollectionReference.class);
+        when(firestore.collection("groups")).thenReturn(groupsCollection);
+
+        List<DocumentReference> groupRefs = new ArrayList<>();
+        groups.forEach((groupId, isMember) -> {
+            DocumentSnapshot memberSnapshot = mock(DocumentSnapshot.class);
+            when(memberSnapshot.exists()).thenReturn(isMember);
+            DocumentReference memberRef = mock(DocumentReference.class);
+            when(memberRef.get()).thenReturn(ApiFutures.immediateFuture(memberSnapshot));
+            CollectionReference membersCollection = mock(CollectionReference.class);
+            when(membersCollection.document(userId)).thenReturn(memberRef);
+            DocumentReference groupRef = mock(DocumentReference.class);
+            when(groupRef.getId()).thenReturn(groupId);
+            when(groupRef.collection("members")).thenReturn(membersCollection);
+            groupRefs.add(groupRef);
+        });
+        when(groupsCollection.listDocuments()).thenReturn(groupRefs);
+
+        listener.register(firestore);
+        return firestore;
     }
 
     // ---- helpers ----

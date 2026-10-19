@@ -66,6 +66,39 @@ class StreakAtRiskSchedulerTest {
     }
 
     @Test
+    void userWithoutLastUsageAtFallsBackToLastSyncToday() {
+        DocumentSnapshot u1 = user("u1", 5L, null);
+        when(u1.getTimestamp("lastSync")).thenReturn(
+                Timestamp.ofTimeSecondsAndNanos(EVENING.minusHours(1).toEpochSecond(), 0));
+
+        scheduler.processUsers(List.of(u1), EVENING);
+
+        verify(eventPublisher, never()).publishStreakAtRisk(any());
+    }
+
+    @Test
+    void userWithoutLastUsageAtAndOldLastSyncIsAtRisk() {
+        DocumentSnapshot u1 = user("u1", 5L, null);
+        when(u1.getTimestamp("lastSync")).thenReturn(
+                Timestamp.ofTimeSecondsAndNanos(EVENING.minusDays(2).toEpochSecond(), 0));
+
+        scheduler.processUsers(List.of(u1), EVENING);
+
+        verify(eventPublisher).publishStreakAtRisk(any());
+    }
+
+    @Test
+    void lastUsageAtTakesPrecedenceOverLastSync() {
+        DocumentSnapshot u1 = user("u1", 5L, EVENING.minusDays(1));
+        when(u1.getTimestamp("lastSync")).thenReturn(
+                Timestamp.ofTimeSecondsAndNanos(EVENING.minusHours(1).toEpochSecond(), 0));
+
+        scheduler.processUsers(List.of(u1), EVENING);
+
+        verify(eventPublisher).publishStreakAtRisk(any());
+    }
+
+    @Test
     void sameUserIsNotifiedOnlyOncePerDay() {
         DocumentSnapshot u1 = user("u1", 5L, null);
 
