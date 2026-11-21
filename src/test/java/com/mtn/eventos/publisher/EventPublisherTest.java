@@ -60,13 +60,13 @@ class EventPublisherTest {
     // ---- publishRankingChanged / publishChallengeEnded / publishStreakBroken ----
 
     @Test
-    void publishRankingChanged_sendsToExactQueueWithSameReferenceAndLogsGroupId() {
+    void publishRankingChanged_routesThroughSharedExchangeWithSameReferenceAndLogsGroupId() {
         RankingChangedEvent event = ranking("g1");
 
         publisher.publishRankingChanged(event);
 
         verify(rabbitTemplate, times(1))
-                .convertAndSend(eq(RabbitMqConfig.RANKING_CHANGED_QUEUE), same(event));
+                .convertAndSend(eq(RabbitMqConfig.EVENTS_EXCHANGE), eq(RabbitMqConfig.RANKING_CHANGED_QUEUE), same(event));
 
         ILoggingEvent logEvent = onlyLogEvent();
         assertThat(logEvent.getLevel()).isEqualTo(Level.INFO);
@@ -74,13 +74,13 @@ class EventPublisherTest {
     }
 
     @Test
-    void publishChallengeEnded_sendsToExactQueueWithSameReferenceAndLogsGroupIdAndChallengeId() {
+    void publishChallengeEnded_routesThroughSharedExchangeWithSameReferenceAndLogsGroupIdAndChallengeId() {
         ChallengeEndedEvent event = challenge("g1", "c1");
 
         publisher.publishChallengeEnded(event);
 
         verify(rabbitTemplate, times(1))
-                .convertAndSend(eq(RabbitMqConfig.CHALLENGE_ENDED_QUEUE), same(event));
+                .convertAndSend(eq(RabbitMqConfig.EVENTS_EXCHANGE), eq(RabbitMqConfig.CHALLENGE_ENDED_QUEUE), same(event));
 
         ILoggingEvent logEvent = onlyLogEvent();
         assertThat(logEvent.getLevel()).isEqualTo(Level.INFO);
@@ -88,13 +88,13 @@ class EventPublisherTest {
     }
 
     @Test
-    void publishStreakBroken_sendsToExactQueueWithSameReferenceAndLogsUserIdAndGroupId() {
+    void publishStreakBroken_routesThroughSharedExchangeWithSameReferenceAndLogsUserIdAndGroupId() {
         StreakBrokenEvent event = streak("u1", "g1");
 
         publisher.publishStreakBroken(event);
 
         verify(rabbitTemplate, times(1))
-                .convertAndSend(eq(RabbitMqConfig.STREAK_BROKEN_QUEUE), same(event));
+                .convertAndSend(eq(RabbitMqConfig.EVENTS_EXCHANGE), eq(RabbitMqConfig.STREAK_BROKEN_QUEUE), same(event));
 
         ILoggingEvent logEvent = onlyLogEvent();
         assertThat(logEvent.getLevel()).isEqualTo(Level.INFO);
@@ -102,46 +102,46 @@ class EventPublisherTest {
     }
 
     @Test
-    void publishChallengeStarted_sendsToExactQueue() {
+    void publishChallengeStarted_routesThroughSharedExchange() {
         ChallengeStartedEvent event = new ChallengeStartedEvent("g1", "c1", "2026-01-01T00:00:00Z");
 
         publisher.publishChallengeStarted(event);
 
         verify(rabbitTemplate, times(1))
-                .convertAndSend(eq(RabbitMqConfig.CHALLENGE_STARTED_QUEUE), same(event));
+                .convertAndSend(eq(RabbitMqConfig.EVENTS_EXCHANGE), eq(RabbitMqConfig.CHALLENGE_STARTED_QUEUE), same(event));
         assertThat(onlyLogEvent().getFormattedMessage()).contains("groupId=g1").contains("challengeId=c1");
     }
 
     @Test
-    void publishMemberJoined_sendsToExactQueue() {
+    void publishMemberJoined_routesThroughSharedExchange() {
         MemberJoinedEvent event = new MemberJoinedEvent("g1", "u1", "2026-01-01T00:00:00Z");
 
         publisher.publishMemberJoined(event);
 
         verify(rabbitTemplate, times(1))
-                .convertAndSend(eq(RabbitMqConfig.MEMBER_JOINED_QUEUE), same(event));
+                .convertAndSend(eq(RabbitMqConfig.EVENTS_EXCHANGE), eq(RabbitMqConfig.MEMBER_JOINED_QUEUE), same(event));
         assertThat(onlyLogEvent().getFormattedMessage()).contains("userId=u1").contains("groupId=g1");
     }
 
     @Test
-    void publishStreakMilestone_sendsToExactQueue() {
+    void publishStreakMilestone_routesThroughSharedExchange() {
         StreakMilestoneEvent event = new StreakMilestoneEvent("u1", 7, "2026-01-01T00:00:00Z");
 
         publisher.publishStreakMilestone(event);
 
         verify(rabbitTemplate, times(1))
-                .convertAndSend(eq(RabbitMqConfig.STREAK_MILESTONE_QUEUE), same(event));
+                .convertAndSend(eq(RabbitMqConfig.EVENTS_EXCHANGE), eq(RabbitMqConfig.STREAK_MILESTONE_QUEUE), same(event));
         assertThat(onlyLogEvent().getFormattedMessage()).contains("userId=u1").contains("streakDays=7");
     }
 
     @Test
-    void publishStreakAtRisk_sendsToExactQueue() {
+    void publishStreakAtRisk_routesThroughSharedExchange() {
         StreakAtRiskEvent event = new StreakAtRiskEvent("u1", 5, "2026-01-01T00:00:00Z");
 
         publisher.publishStreakAtRisk(event);
 
         verify(rabbitTemplate, times(1))
-                .convertAndSend(eq(RabbitMqConfig.STREAK_AT_RISK_QUEUE), same(event));
+                .convertAndSend(eq(RabbitMqConfig.EVENTS_EXCHANGE), eq(RabbitMqConfig.STREAK_AT_RISK_QUEUE), same(event));
         assertThat(onlyLogEvent().getFormattedMessage()).contains("userId=u1").contains("streakDays=5");
     }
 
@@ -152,31 +152,31 @@ class EventPublisherTest {
         RankingChangedEvent event = ranking("g1");
         doThrow(new AmqpException("caida transitoria"))
                 .doNothing()
-                .when(rabbitTemplate).convertAndSend(eq(RabbitMqConfig.RANKING_CHANGED_QUEUE), same(event));
+                .when(rabbitTemplate).convertAndSend(eq(RabbitMqConfig.EVENTS_EXCHANGE), eq(RabbitMqConfig.RANKING_CHANGED_QUEUE), same(event));
 
         publisher.publishRankingChanged(event);
 
         verify(rabbitTemplate, times(2))
-                .convertAndSend(eq(RabbitMqConfig.RANKING_CHANGED_QUEUE), same(event));
+                .convertAndSend(eq(RabbitMqConfig.EVENTS_EXCHANGE), eq(RabbitMqConfig.RANKING_CHANGED_QUEUE), same(event));
     }
 
     @Test
     void persistentFailure_resultsInExactlyThreeInvocationsAndDoesNotPropagate() {
         RankingChangedEvent event = ranking("g1");
         doThrow(new AmqpException("rabbitmq caido"))
-                .when(rabbitTemplate).convertAndSend(eq(RabbitMqConfig.RANKING_CHANGED_QUEUE), same(event));
+                .when(rabbitTemplate).convertAndSend(eq(RabbitMqConfig.EVENTS_EXCHANGE), eq(RabbitMqConfig.RANKING_CHANGED_QUEUE), same(event));
 
         assertDoesNotThrow(() -> publisher.publishRankingChanged(event));
 
         verify(rabbitTemplate, times(3))
-                .convertAndSend(eq(RabbitMqConfig.RANKING_CHANGED_QUEUE), same(event));
+                .convertAndSend(eq(RabbitMqConfig.EVENTS_EXCHANGE), eq(RabbitMqConfig.RANKING_CHANGED_QUEUE), same(event));
     }
 
     @Test
     void persistentFailure_backoffTakesAtLeast1500Milliseconds() {
         RankingChangedEvent event = ranking("g1");
         doThrow(new AmqpException("rabbitmq caido"))
-                .when(rabbitTemplate).convertAndSend(eq(RabbitMqConfig.RANKING_CHANGED_QUEUE), same(event));
+                .when(rabbitTemplate).convertAndSend(eq(RabbitMqConfig.EVENTS_EXCHANGE), eq(RabbitMqConfig.RANKING_CHANGED_QUEUE), same(event));
 
         long start = System.nanoTime();
         publisher.publishRankingChanged(event);
@@ -189,7 +189,7 @@ class EventPublisherTest {
     void interruptedDuringBackoff_stopsRetryingWithoutPropagatingAndRestoresInterruptFlag() {
         RankingChangedEvent event = ranking("g1");
         doThrow(new AmqpException("rabbitmq caido"))
-                .when(rabbitTemplate).convertAndSend(eq(RabbitMqConfig.RANKING_CHANGED_QUEUE), same(event));
+                .when(rabbitTemplate).convertAndSend(eq(RabbitMqConfig.EVENTS_EXCHANGE), eq(RabbitMqConfig.RANKING_CHANGED_QUEUE), same(event));
 
         Thread.currentThread().interrupt();
         try {
@@ -200,7 +200,7 @@ class EventPublisherTest {
         }
 
         verify(rabbitTemplate, times(1))
-                .convertAndSend(eq(RabbitMqConfig.RANKING_CHANGED_QUEUE), same(event));
+                .convertAndSend(eq(RabbitMqConfig.EVENTS_EXCHANGE), eq(RabbitMqConfig.RANKING_CHANGED_QUEUE), same(event));
     }
 
     // ---- log de agotamiento sin stack trace ----
@@ -209,7 +209,7 @@ class EventPublisherTest {
     void exhaustedRetries_logsErrorWithSimpleExceptionNameMessageAndPayloadButNeverAThrowable() {
         RankingChangedEvent event = ranking("g1");
         doThrow(new AmqpException("rabbitmq caido"))
-                .when(rabbitTemplate).convertAndSend(eq(RabbitMqConfig.RANKING_CHANGED_QUEUE), same(event));
+                .when(rabbitTemplate).convertAndSend(eq(RabbitMqConfig.EVENTS_EXCHANGE), eq(RabbitMqConfig.RANKING_CHANGED_QUEUE), same(event));
 
         publisher.publishRankingChanged(event);
 

@@ -2,8 +2,10 @@ package com.mtn.eventos.config;
 
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.core.Declarables;
 import org.springframework.amqp.core.Queue;
+import org.springframework.amqp.core.TopicExchange;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -91,6 +93,27 @@ class RabbitMqConfigTest {
 
         @Autowired
         private List<Declarables> declarables;
+
+        @Autowired
+        private TopicExchange eventsExchange;
+
+        @Test
+        void sharedExchangeKeepsOneExactBindingPerNotificationQueue() {
+            assertThat(eventsExchange.getName()).isEqualTo("eventos");
+            assertThat(eventsExchange.isDurable()).isTrue();
+            assertThat(eventsExchange.isAutoDelete()).isFalse();
+
+            List<Binding> bindings = declarables.stream()
+                    .flatMap(d -> d.getDeclarablesByType(Binding.class).stream())
+                    .toList();
+            assertThat(bindings).extracting(Binding::getDestination)
+                    .containsExactlyInAnyOrderElementsOf(RabbitMqConfig.EVENT_QUEUES);
+            assertThat(bindings).allSatisfy(binding -> {
+                assertThat(binding.getExchange()).isEqualTo(eventsExchange.getName());
+                assertThat(binding.getRoutingKey()).isEqualTo(binding.getDestination());
+                assertThat(binding.isDestinationQueue()).isTrue();
+            });
+        }
 
         @Test
         void everyQueueDeadLettersToItsOwnDlq() {

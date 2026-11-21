@@ -1,8 +1,10 @@
 package com.mtn.eventos.config;
 
+import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.core.Declarables;
 import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.core.QueueBuilder;
+import org.springframework.amqp.core.TopicExchange;
 import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -13,6 +15,7 @@ import java.util.List;
 @Configuration
 public class RabbitMqConfig {
 
+    public static final String EVENTS_EXCHANGE = "eventos";
     public static final String RANKING_CHANGED_QUEUE = "ranking_changed";
     public static final String CHALLENGE_ENDED_QUEUE = "challenge_ended";
     public static final String STREAK_BROKEN_QUEUE = "streak_broken";
@@ -37,6 +40,20 @@ public class RabbitMqConfig {
         requireNonBlank(port, "RABBITMQ_PORT");
         requireNonBlank(username, "RABBITMQ_USER");
         requireNonBlank(password, "RABBITMQ_PASS");
+    }
+
+    @Bean
+    public TopicExchange eventsExchange() {
+        return new TopicExchange(EVENTS_EXCHANGE, true, false);
+    }
+
+    @Bean
+    public Declarables eventQueueBindings(TopicExchange eventsExchange) {
+        // Notificaciones conserva sus colas, mientras Reportes recibe su propia copia.
+        return new Declarables(EVENT_QUEUES.stream()
+                .map(queue -> new Binding(queue, Binding.DestinationType.QUEUE,
+                        eventsExchange.getName(), queue, null))
+                .toList());
     }
 
     @Bean

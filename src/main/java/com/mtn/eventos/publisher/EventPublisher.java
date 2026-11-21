@@ -66,9 +66,9 @@ public class EventPublisher {
 
         for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
             try {
-                rabbitTemplate.convertAndSend(queue, event);
-                log.info("Evento publicado en RabbitMQ: eventType={}, queue={}, {}, attempts={}",
-                        queue, queue, contextFields, attempt);
+                rabbitTemplate.convertAndSend(RabbitMqConfig.EVENTS_EXCHANGE, queue, event);
+                log.info("Evento publicado en RabbitMQ: eventType={}, exchange={}, {}, attempts={}",
+                        queue, RabbitMqConfig.EVENTS_EXCHANGE, contextFields, attempt);
                 return;
             } catch (RuntimeException ex) {
                 if (attempt == MAX_ATTEMPTS) {
